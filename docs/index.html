@@ -191,7 +191,15 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
 .cod th { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); }
 .cod td.rk { color: var(--color-fg-muted); width: 2ch; }
 .cod tr.top td { font-weight: var(--cds-font-weight-medium); }
-.cod .tag { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 999px; border: 1px solid var(--color-border-line); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-weight: 400; }
+.cod .tag { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 999px; border: 1px solid var(--color-border-line); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-weight: 400; line-height: 1.5; white-space: nowrap; }
+.cod .tag.new { border-color: var(--color-ok); color: var(--color-ok); font-weight: var(--cds-font-weight-medium); }
+.cod .tag.back { border-color: var(--color-warn); color: var(--color-warn); font-weight: var(--cds-font-weight-medium); }
+.cod .pcard .tag { margin-left: auto; }
+.cod .newcomers { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: var(--cds-pad-sm) var(--cds-pad-md); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); background: var(--color-panel); font-size: var(--cds-font-size-body); }
+.cod .newcomers > span:first-child { color: var(--color-fg-muted); }
+.cod .newcomers [data-draw] { display: contents; }
+.cod .newcomers .nc { white-space: nowrap; }
+.cod .newcomers .tag { margin-left: 4px; }
 .cod .chart { position: relative; min-height: 200px; }
 .cod .chart svg { display: block; width: 100%; overflow: visible; }
 .cod .chart text { fill: var(--cds-text-secondary); font-size: 12px; font-family: var(--font-anthropic-sans); }
@@ -222,7 +230,7 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
       <div class="ctl" role="group" aria-labelledby="who-label">
         <span id="who-label">Players</span>
         <div class="seg">
-          <button type="button" data-who="squad" aria-pressed="true">Local squad</button>
+          <button type="button" data-who="squad" aria-pressed="true">Current squad</button>
           <button type="button" data-who="all" aria-pressed="false">Everyone</button>
         </div>
       </div>
@@ -244,12 +252,13 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
         </select>
       </label>
     </div>
+    <p class="newcomers" id="newcomers" hidden><span>New and returning players:</span><span data-draw="newcomers" data-source="newcomers"></span></p>
   </header>
 
   <section class="section" id="squad" data-embeddable>
     <h2 data-who-show="squad">The squad</h2>
     <h2 data-who-show="all" hidden>Top players by K/D</h2>
-    <p class="sub">Ranked by K/D (kills ÷ deaths). The bars are each player's last 15 matches: up when they got more kills than deaths, down when they didn't. Pick a player to open their card.</p>
+    <p class="sub">Ranked by K/D (kills ÷ deaths). The bars are each player's last 15 matches: up when they got more kills than deaths, down when they didn't. <b class="tag new">New</b> marks a new gamertag with fewer than 5 matches; <b class="tag back">Back</b> marks a returning player. Pick a player to open their card.</p>
     <div class="roster dash-skeleton" data-draw="roster" data-source="leaderboard player_matches"></div>
   </section>
 
@@ -340,7 +349,8 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
     <summary>How these numbers are counted</summary>
     <ul>
       <li>Source: the <code>games_mp.log</code> written by the hosting PC's game. Matches are numbered in the order they were played; the local squad's games are matches 143 to 226.</li>
-      <li>The local squad is Omega Variant, The Batman, Soap, King_Sun, AK45, Kareem and Zoom. Everyone shows the older squads as well.</li>
+      <li>The current squad is Omega Variant, The Batman, Soap, King_Sun, AK45, Kareem and Zoom, plus anyone who has played since the live site started on 28 Dec 2026. Everyone shows the older squads as well.</li>
+      <li>New: a gamertag first seen since the live site started, with fewer than 5 matches. Back: an older player who has returned, until they have played 5 matches since coming back.</li>
       <li>A kill is a <code>K</code> line with a named attacker. Suicides, falls and other world deaths add a death but no kill.</li>
       <li>Winners are worked out from kills, since the log has no score lines: most kills in free-for-all, and the team with more kills in team deathmatch. Domination has no winner here.</li>
       <li>Some names are merged into one player: SHIV {GEI} is AK45, and spelling variants such as "Omega Varient" count as Omega Variant.</li>
@@ -356,6 +366,11 @@ window.cod = {
   f2: d3.format('.2f'),
   enc: (s) => String(s).replace(/%/g, '%25').replace(/&/g, '%26').replace(/=/g, '%3D'),
   who: () => (dash.params().who === 'all' ? 'all' : 'squad'),
+  tagEl(tag) {
+    const t = document.createElement('span');
+    t.className = 'tag ' + tag; t.textContent = tag === 'new' ? 'New' : tag === 'back' ? 'Back' : tag;
+    return t;
+  },
   ready(el, st) { if (st !== 'loading') el.classList.remove('dash-skeleton'); return st === 'ok'; },
   empty(el, st, msg) {
     const p = document.createElement('p'); p.className = 'note';
@@ -435,19 +450,33 @@ dash.calc('leaderboard', {
     const by = new Map();
     for (const r of rows) {
       let a = by.get(r.player);
-      if (!a) by.set(r.player, (a = { squad: r.squad, real_name: r.real_name, matches: 0, kills: 0, deaths: 0, headshots: 0, wins: 0, decided: 0, best_streak: 0 }));
+      if (!a) by.set(r.player, (a = { squad: r.squad, tag: r.tag || '', real_name: r.real_name, matches: 0, kills: 0, deaths: 0, headshots: 0, wins: 0, decided: 0, best_streak: 0 }));
       a.matches++; a.kills += r.kills; a.deaths += r.deaths; a.headshots += r.headshots;
       a.best_streak = Math.max(a.best_streak, r.best_streak);
       if (r.result !== 'n/a') { a.decided++; if (r.result === 'win') a.wins++; }
     }
     return [...by.entries()].filter(([, a]) => a.matches >= min).map(([player, a]) => ({
-      player, squad: a.squad, real_name: a.real_name, matches: a.matches, kills: a.kills, deaths: a.deaths,
+      player, squad: a.squad, tag: a.tag, real_name: a.real_name, matches: a.matches, kills: a.kills, deaths: a.deaths,
       kd: Math.round((a.kills / Math.max(1, a.deaths)) * 100) / 100,
       win_pct: a.decided ? Math.round((a.wins / a.decided) * 100) : null,
       hs_pct: a.kills ? Math.round((a.headshots / a.kills) * 100) : 0,
       best_streak: a.best_streak,
       fav_weapon: fav[player] ? fav[player].weapon.replace(/_/g, ' ') : '',
     })).sort((x, y) => y.kd - x.kd || y.kills - x.kills);
+  },
+});
+
+dash.calc('newcomers', {
+  title: 'New and returning players', description: 'Players tagged New or Back, most recently seen first, with their match count.',
+  inputs: ['player_matches'],
+  fn: (player_matches) => {
+    const by = new Map();
+    for (const r of player_matches) {
+      if (!r.tag) continue;
+      const a = by.get(r.player) || { player: r.player, tag: r.tag, matches: 0, last: 0 };
+      a.matches++; a.last = Math.max(a.last, r.match); by.set(r.player, a);
+    }
+    return [...by.values()].sort((a, b) => b.last - a.last).map(({ player, tag, matches }) => ({ player, tag, matches }));
   },
 });
 
@@ -538,6 +567,8 @@ const syncControls = () => {
   document.querySelectorAll('[data-who]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.who === who)));
   document.querySelectorAll('[data-who-show]').forEach((e) => { e.hidden = e.dataset.whoShow !== who; });
   document.querySelectorAll('#min-ctl').forEach((e) => { e.hidden = who !== 'all'; });
+  const nc = dash.data('newcomers');
+  document.querySelectorAll('#newcomers').forEach((e) => { e.hidden = !(nc.status === 'ok' && nc.data.length); });
   document.querySelectorAll('#f-mode').forEach((s) => { if (document.activeElement !== s) s.value = p.mode ?? ''; });
   document.querySelectorAll('#f-min').forEach((s) => { if (document.activeElement !== s) s.value = String(p.min ?? 5); });
 };
@@ -564,12 +595,32 @@ text('lead-matches', 'leaderboard', (r) => cod.f0(r.matches));
 text('most-name', 'most_kills', (r) => r.player);
 text('most-kills', 'most_kills', (r) => cod.f0(r.kills));
 
+// New and returning players banner
+dash.draw('newcomers', (el) => {
+  const s = dash.data('newcomers');
+  if (s.status !== 'ok') { el.replaceChildren(); return; }
+  el.replaceChildren(...s.data.map((r, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'nc';
+    b.style.cssText = 'font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px';
+    const n = document.createElement('span'); n.textContent = r.player;
+    n.dataset.source = 'newcomers'; n.dataset.field = 'player'; n.dataset.row = String(i);
+    const m = document.createElement('span'); m.className = 'sub'; m.textContent = ` ${r.matches} ${r.matches === 1 ? 'match' : 'matches'}`;
+    b.append(n, cod.tagEl(r.tag), m);
+    b.setAttribute('aria-label', `${r.player}, ${r.tag === 'new' ? 'new player' : 'returning player'}, ${r.matches} matches. Open player card.`);
+    b.addEventListener('click', () => {
+      dash.setParams({ player: r.player });
+      document.querySelectorAll('#player').forEach((sec) => sec.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    });
+    return b;
+  }));
+});
+
 // Squad roster cards
 dash.draw('roster', (el) => {
   const s = dash.data('leaderboard'), pm = dash.data('player_matches');
   if (!cod.ready(el, s.status)) return cod.empty(el, s.status);
   const p = dash.params(), mode = p.mode || '';
-  const rows = s.data.slice(0, cod.who() === 'all' ? 8 : 12);
+  const rows = cod.who() === 'all' ? s.data.slice(0, 8) : s.data;
   if (!rows.length) return cod.empty(el, 'ok', 'No matches for these players in this mode.');
   const recent = d3.group((pm.status === 'ok' ? pm.data : []).filter((r) => !mode || r.mode === mode), (r) => r.player);
   el.replaceChildren(...rows.map((r, i) => {
@@ -581,6 +632,7 @@ dash.draw('roster', (el) => {
     const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = r.player;
     who.append(rk, nm);
     if (r.real_name) { const rn = document.createElement('span'); rn.className = 'real'; rn.textContent = r.real_name; who.append(rn); }
+    if (r.tag) who.append(cod.tagEl(r.tag));
     const kd = document.createElement('div'); kd.className = 'kd';
     const big = document.createElement('span'); big.className = 'num'; big.textContent = cod.f2(r.kd);
     big.dataset.source = 'leaderboard'; big.dataset.field = 'kd'; big.dataset.where = `player=${cod.enc(r.player)}`;
@@ -634,6 +686,7 @@ dash.draw('board', (tb) => {
       [r.win_pct == null ? '–' : r.win_pct + '%'], [r.hs_pct + '%'], [r.best_streak], [r.fav_weapon, 'l']];
     for (const [v, c] of cells) { const td = document.createElement('td'); if (c) td.className = c; td.textContent = v; tr.append(td); }
     if (showTag && r.squad === 'yes') { const t = document.createElement('span'); t.className = 'tag'; t.textContent = 'squad'; tr.children[1].append(t); }
+    if (r.tag) tr.children[1].append(cod.tagEl(r.tag));
     return tr;
   }));
   if (!s.data.length) tb.append(msg('No player has that many matches in this mode.'));
@@ -713,8 +766,9 @@ dash.draw('player-pick', (sel) => {
   const s = dash.data('player_matches');
   const squadOnly = cod.who() === 'squad';
   const rows = (s.status === 'ok' ? s.data : []).filter((r) => !squadOnly || r.squad === 'yes');
-  const counts = d3.rollups(rows, (v) => v.length, (r) => r.player).sort((a, b) => b[1] - a[1]);
-  sel.replaceChildren(...counts.map(([n, c]) => new Option(`${n} (${c} matches)`, n)));
+  const counts = d3.rollups(rows, (v) => [v.length, v[0].tag], (r) => r.player).sort((a, b) => b[1][0] - a[1][0]);
+  const label = { new: ' · New', back: ' · Back' };
+  sel.replaceChildren(...counts.map(([n, [c, t]]) => new Option(`${n} (${c} ${c === 1 ? 'match' : 'matches'})${label[t] || ''}`, n)));
   if (document.activeElement !== sel) sel.value = dash.params().player ?? '';
   sel.onchange = () => dash.setParams({ player: sel.value });
 });

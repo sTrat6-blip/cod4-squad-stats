@@ -27,6 +27,26 @@ for (const id of ['player_matches', 'head_to_head', 'weapons']) {
   fs.writeFileSync(path.join(dataDir, id + '.json'), text);
   if (id === 'player_matches') matches = new Set(rows.map((r) => r.match)).size;
 }
+// Monitoring: note every gamertag seen for the first time, and every returning player, in publish.log.
+const seenFile = path.join(here, 'seen-players.json');
+const logFile = path.join(here, 'publish.log');
+const pm = JSON.parse(fs.readFileSync(path.join(here, 'datasets', 'player_matches.json'), 'utf8')).rows;
+const now = {};
+for (const r of pm) now[r.player] = r.tag || '';
+let seen = null;
+try { seen = JSON.parse(fs.readFileSync(seenFile, 'utf8')); } catch {}
+if (seen) {
+  const stamp = new Date().toISOString().slice(0, 19);
+  const notes = [];
+  for (const [n, tag] of Object.entries(now)) {
+    if (!(n in seen)) notes.push(`NEW PLAYER: "${n}" (check if it's someone's other name; merge in aliases.json)`);
+    else if (tag === 'back' && seen[n] !== 'back') notes.push(`RETURNING: "${n}"`);
+  }
+  if (notes.length) fs.appendFileSync(logFile, notes.map((x) => `${stamp}  ${x}\n`).join(''));
+  notes.forEach((x) => console.log(x));
+}
+fs.writeFileSync(seenFile, JSON.stringify(now, null, 1));
+
 const digest = hash.digest('hex').slice(0, 16);
 const stampFile = path.join(dataDir, 'updated.json');
 let old = {};

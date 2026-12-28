@@ -14,6 +14,9 @@ const aliases = cfg.aliases || {};
 const dropped = new Set(cfg.drop || []);
 const squad = new Set(cfg.squad || []);
 const realNames = cfg.realNames || {};
+const liveFrom = cfg.liveFromRawMatch || Infinity;   // raw match number (counting every InitGame across logs) where the live site began
+const newUnder = cfg.newPlayerUnder || 5;            // "New" tag below this many matches; "Back" until this many live-era matches
+let rawCount = 0;
 const canon = raw => { const n = raw.trim(); return aliases[n] || n; };
 
 const MODE = { war: 'TDM', dm: 'FFA', dom: 'Domination', koth: 'HQ', sd: 'S&D', sab: 'Sabotage' };
@@ -41,7 +44,7 @@ for (const file of logs) {
       finish();
       const kv = {}; const parts = body.slice(9).trim().split('\\').slice(1);
       for (let i = 0; i + 1 < parts.length; i += 2) kv[parts[i]] = parts[i + 1];
-      m = { file: path.basename(path.dirname(file)), gametype: kv.g_gametype, mode: MODE[kv.g_gametype] || kv.g_gametype,
+      m = { raw: ++rawCount, file: path.basename(path.dirname(file)), gametype: kv.g_gametype, mode: MODE[kv.g_gametype] || kv.g_gametype,
             map: prettyMap(kv.mapname || '?'), players: {}, events: [], completed: false, duration: 0 };
       continue;
     }
@@ -103,7 +106,7 @@ matches.forEach((m, i) => {
     }
   }
   out.matches.push({
-    n: i + 1, mode: m.mode, map: m.map, completed: m.completed, duration: m.duration, decided, teams,
+    n: i + 1, raw: m.raw, live: m.raw >= liveFrom, mode: m.mode, map: m.map, completed: m.completed, duration: m.duration, decided, teams,
     players: ps.map(([k, p]) => ({ name: p.name, raw: p.raw, team: p.team, kills: p.kills, deaths: p.deaths,
       suicides: p.suicides, headshots: p.headshots, streak: best[k] || 0, won: decided ? winners.has(k) : null })),
     kills: m.events.filter(e => e.a).map(e => ({ t: e.t, a: m.players[e.a].name, v: m.players[e.v].name, w: e.w, h: e.head ? 1 : 0 })),
@@ -119,10 +122,25 @@ const meta = [
   { label: 'Rules', value: 'A match counts if 2+ kept players got a kill or death. Suicides and falls count as deaths, not kills. Winner: most kills (FFA), team with more kills (TDM), worked out with every player in the match; other modes have no winner. Dropped players get no rows, but their kills still count as deaths for the players they killed.' },
 ];
 const yn = b => (b ? 'yes' : 'no');
+// Who is in the current squad, and who gets a New / Back tag.
+const stats = {};
+for (const m of out.matches) for (const p of m.players) {
+  if (dropped.has(p.name)) continue;
+  const s = (stats[p.name] ||= { total: 0, old: 0, live: 0 });
+  s.total++; if (m.live) s.live++; else s.old++;
+}
+const inSquad = new Set(Object.keys(stats).filter(n => squad.has(n) || stats[n].live > 0));
+const tagOf = {};
+for (const [n, s] of Object.entries(stats)) {
+  // New: a gamertag first seen after the live site began, still under `newUnder` matches.
+  // Back: an old-squad player who has returned, until they have `newUnder` live-era matches.
+  tagOf[n] = s.old === 0 && s.total < newUnder ? 'new'
+    : (!squad.has(n) && s.old > 0 && s.live > 0 && s.live < newUnder ? 'back' : '');
+}
 const write = (name, rows) => fs.writeFileSync(path.join(dsDir, name + '.json'), JSON.stringify({ rows, meta }));
 write('player_matches', out.matches.flatMap(m => m.players.filter(p => !dropped.has(p.name)).map(p => ({
-  match: m.n, mode: m.mode, map: m.map, finished: yn(m.completed), player: p.name, squad: yn(squad.has(p.name)),
-  real_name: realNames[p.name] || '', team: p.team || '',
+  match: m.n, mode: m.mode, map: m.map, finished: yn(m.completed), player: p.name, squad: yn(inSquad.has(p.name)),
+  tag: tagOf[p.name] || '', real_name: realNames[p.name] || '', team: p.team || '',
   kills: p.kills, deaths: p.deaths, suicides: p.suicides, headshots: p.headshots, best_streak: p.streak,
   result: p.won === null ? 'n/a' : p.won ? 'win' : 'loss' }))));
 const h2h = {}, wpn = {};
@@ -132,9 +150,9 @@ for (const m of out.matches) for (const k of m.kills) {
   const wk = k.a + '\u0000' + k.w; (wpn[wk] ||= { kills: 0, headshots: 0 }); wpn[wk].kills++; wpn[wk].headshots += k.h;
 }
 write('head_to_head', Object.entries(h2h).map(([k, n]) => { const [killer, victim] = k.split('\u0000');
-  return { killer, victim, kills: n, killer_squad: yn(squad.has(killer)), victim_squad: yn(squad.has(victim)) }; }));
+  return { killer, victim, kills: n, killer_squad: yn(inSquad.has(killer)), victim_squad: yn(inSquad.has(victim)) }; }));
 write('weapons', Object.entries(wpn).map(([k, v]) => { const [player, weapon] = k.split('\u0000');
-  return { player, squad: yn(squad.has(player)), weapon, kills: v.kills, headshots: v.headshots }; }));
+  return { player, squad: yn(inSquad.has(player)), weapon, kills: v.kills, headshots: v.headshots }; }));
 for (const f of fs.readdirSync(dsDir)) console.log('dataset', f, fs.statSync(path.join(dsDir, f)).size, 'bytes');
 
 out.guidAliases =Object.fromEntries(Object.entries(guidNames).filter(([, s]) => s.size > 1).map(([g, s]) => [g.slice(0, 8), [...s]]));

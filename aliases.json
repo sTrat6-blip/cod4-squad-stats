@@ -16,5 +16,7 @@
   },
   "drop": ["Dark Knight", "killer bess", "RzRiNK1234"],
   "squad": ["Omega Variant", "The Batman", "Soap", "King_Sun", "AK45", "Kareem", "Zoom"],
-  "realNames": { "Kareem": "Mat" }
+  "realNames": { "Kareem": "Mat" },
+  "liveFromRawMatch": 390,
+  "newPlayerUnder": 5
 }
