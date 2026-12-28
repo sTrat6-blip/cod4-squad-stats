@@ -17,6 +17,34 @@ const realNames = cfg.realNames || {};
 const liveFrom = cfg.liveFromRawMatch || Infinity;   // raw match number (counting every InitGame across logs) where the live site began
 const newUnder = cfg.newPlayerUnder || 5;            // "New" tag below this many matches; "Back" until this many live-era matches
 let rawCount = 0;
+// Camping: a "stay" is time spent within `radius` game units (about 1 inch each) of where it began.
+// A stay of `minSeconds` or more counts as camping. Objective modes are left out, since holding a flag isn't camping.
+const camp = { radius: 200, minSeconds: 10, ...(cfg.camping || {}) };
+const CAMP_MODES = new Set(['war', 'dm']);
+
+function campStats(samples, killTimes) {
+  if (!samples || !samples.length) return null;
+  samples.sort((a, b) => a.t - b.t);
+  const stays = [];
+  let start = null, anchor = null, last = null;
+  const close = () => { if (start) stays.push({ from: start.t, to: last.t }); };
+  for (const s of samples) {
+    const far = anchor && Math.hypot(s.x - anchor.x, s.y - anchor.y) > camp.radius;
+    const gap = last && s.t - last.t > 3;          // died or lost track: the stay ends
+    if (!anchor || far || gap) { close(); start = s; anchor = s; }
+    last = s;
+  }
+  close();
+  const campStays = stays.filter(st => st.to - st.from >= camp.minSeconds);
+  const campKills = killTimes.filter(t => stays.some(st => t >= st.from + camp.minSeconds && t <= st.to + 1)).length;
+  return {
+    tracked_s: samples.length,
+    camp_s: campStays.reduce((n, st) => n + (st.to - st.from), 0),
+    longest_stay_s: stays.reduce((n, st) => Math.max(n, st.to - st.from), 0),
+    low_s: samples.filter(s => s.stance === 'crouch' || s.stance === 'prone').length,
+    camp_kills: campKills,
+  };
+}
 const canon = raw => { const n = raw.trim(); return aliases[n] || n; };
 
 const MODE = { war: 'TDM', dm: 'FFA', dom: 'Domination', koth: 'HQ', sd: 'S&D', sab: 'Sabotage' };
@@ -56,11 +84,16 @@ for (const file of logs) {
     const slotKey = (slot, name) => slot + '|' + name.trim();
     const player = (slot, name, guid) => {
       const k = slotKey(slot, name);
-      if (!m.players[k]) m.players[k] = { name: canon(name), raw: name.trim(), team: null, kills: 0, deaths: 0, suicides: 0, headshots: 0 };
+      if (!m.players[k]) m.players[k] = { name: canon(name), raw: name.trim(), team: null, kills: 0, deaths: 0, suicides: 0, headshots: 0, pos: [], killTimes: [] };
       if (guid) (guidNames[guid] ||= new Set()).add(name.trim());
       return m.players[k];
     };
-    if (f[0] === 'D' && f.length >= 13) {
+    if (f[0] === 'P' && f.length >= 7) {
+      // P;slot;name;x;y;z;stance  (written by the campstats server script; a name may itself contain ';')
+      const [x, y, z, stance] = f.slice(-4);
+      const name = f.slice(2, -4).join(';');
+      if (name) player(f[1], name, '').pos.push({ t, x: +x, y: +y, z: +z, stance });
+    } else if (f[0] === 'D' && f.length >= 13) {
       // D;guidV;slotV;teamV;nameV;guidA;slotA;teamA;nameA;weapon;dmg;mod;loc
       const v = player(f[2], f[4], f[1]); if (f[3]) v.team = f[3];
       if (f[6] !== '-1' && f[8]) { const a = player(f[6], f[8], f[5]); if (f[7] && f[7] !== 'world') a.team = f[7]; }
@@ -73,7 +106,7 @@ for (const file of logs) {
       if (!world) { a = player(f[6], f[8], f[5]); if (f[7] && f[7] !== 'world') a.team = f[7]; }
       v.deaths++;
       if (world || self) v.suicides++;
-      else { a.kills++; if (f[12] === 'head') a.headshots++; }
+      else { a.kills++; a.killTimes.push(t); if (f[12] === 'head') a.headshots++; }
       m.events.push({ t, v: slotKey(f[2], f[4]), a: (world || self) ? null : slotKey(f[6], f[8]),
                       w: prettyWeapon(f[9]), mod: f[11], head: f[12] === 'head' });
     }
@@ -108,7 +141,8 @@ matches.forEach((m, i) => {
   out.matches.push({
     n: i + 1, raw: m.raw, live: m.raw >= liveFrom, mode: m.mode, map: m.map, completed: m.completed, duration: m.duration, decided, teams,
     players: ps.map(([k, p]) => ({ name: p.name, raw: p.raw, team: p.team, kills: p.kills, deaths: p.deaths,
-      suicides: p.suicides, headshots: p.headshots, streak: best[k] || 0, won: decided ? winners.has(k) : null })),
+      suicides: p.suicides, headshots: p.headshots, streak: best[k] || 0, won: decided ? winners.has(k) : null,
+      camp: CAMP_MODES.has(m.gametype) ? campStats(p.pos, p.killTimes) : null })),
     kills: m.events.filter(e => e.a).map(e => ({ t: e.t, a: m.players[e.a].name, v: m.players[e.v].name, w: e.w, h: e.head ? 1 : 0 })),
   });
 });
@@ -142,7 +176,10 @@ write('player_matches', out.matches.flatMap(m => m.players.filter(p => !dropped.
   match: m.n, mode: m.mode, map: m.map, finished: yn(m.completed), player: p.name, squad: yn(inSquad.has(p.name)),
   tag: tagOf[p.name] || '', real_name: realNames[p.name] || '', team: p.team || '',
   kills: p.kills, deaths: p.deaths, suicides: p.suicides, headshots: p.headshots, best_streak: p.streak,
-  result: p.won === null ? 'n/a' : p.won ? 'win' : 'loss' }))));
+  result: p.won === null ? 'n/a' : p.won ? 'win' : 'loss',
+  tracked_s: p.camp ? p.camp.tracked_s : null, camp_s: p.camp ? p.camp.camp_s : null,
+  longest_stay_s: p.camp ? p.camp.longest_stay_s : null, low_s: p.camp ? p.camp.low_s : null,
+  camp_kills: p.camp ? p.camp.camp_kills : null }))));
 const h2h = {}, wpn = {};
 for (const m of out.matches) for (const k of m.kills) {
   if (dropped.has(k.a)) continue;

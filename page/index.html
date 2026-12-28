@@ -146,6 +146,28 @@
     <div class="tablewrap dash-skeleton" data-draw="rivals" data-source="head_to_head"></div>
   </section>
 
+  <section class="card" id="camping" data-embeddable>
+    <h2>Camping board</h2>
+    <p class="sub">Camping is time spent within about 5 m of one spot for 10 seconds or more. Free-for-all and team deathmatch only, since holding an objective isn't camping. Ranked by the share of time alive spent camping.</p>
+    <p class="note" id="camp-empty" hidden>No camping data yet. It starts with the first match played on the server with the camping script turned on, so older matches have none.</p>
+    <div id="camp-body">
+      <div class="chart dash-skeleton" data-draw="camp-chart" data-source="camping"></div>
+      <div class="tablewrap">
+        <table data-source="camping" data-row-key="player">
+          <thead><tr>
+            <th class="l" scope="col" data-field="player">Player</th>
+            <th scope="col" data-field="camp_pct">Time camping</th>
+            <th scope="col" data-field="longest_stay_s">Longest in one spot</th>
+            <th scope="col" data-field="camp_kills">Kills from a camp spot</th>
+            <th scope="col" data-field="low_pct">Crouched or prone</th>
+            <th scope="col" data-field="tracked_min">Minutes tracked</th>
+          </tr></thead>
+          <tbody data-draw="camp-table"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
   <section class="card" id="leaderboard" data-embeddable>
     <h2>Leaderboard</h2>
     <p class="sub">Suicides and falls count as deaths. Win % covers free-for-all and team deathmatch only.</p>
@@ -329,6 +351,32 @@ dash.calc('newcomers', {
   },
 });
 
+dash.calc('camping', {
+  title: 'Camping board', description: 'Per-player camping totals from position tracking, for the chosen players and mode (FFA and TDM only), most camping first.',
+  inputs: ['player_matches'],
+  fn: (player_matches) => {
+    const p = dash.params(), mode = p.mode || '', squadOnly = p.who !== 'all';
+    const by = new Map();
+    for (const r of player_matches) {
+      if (r.tracked_s == null || !r.tracked_s) continue;
+      if ((mode && r.mode !== mode) || (squadOnly && r.squad !== 'yes')) continue;
+      const a = by.get(r.player) || { tracked: 0, camp: 0, longest: 0, low: 0, campKills: 0, kills: 0 };
+      a.tracked += r.tracked_s; a.camp += r.camp_s; a.longest = Math.max(a.longest, r.longest_stay_s);
+      a.low += r.low_s; a.campKills += r.camp_kills; a.kills += r.kills;
+      by.set(r.player, a);
+    }
+    return [...by.entries()].map(([player, a]) => ({
+      player,
+      camp_pct: Math.round((a.camp / a.tracked) * 100),
+      longest_stay_s: a.longest,
+      camp_kills: a.campKills,
+      camp_kill_pct: a.kills ? Math.round((a.campKills / a.kills) * 100) : 0,
+      low_pct: Math.round((a.low / a.tracked) * 100),
+      tracked_min: Math.round(a.tracked / 60),
+    })).sort((x, y) => y.camp_pct - x.camp_pct || y.longest_stay_s - x.longest_stay_s);
+  },
+});
+
 dash.calc('most_kills', {
   title: 'Most kills', description: 'The player with the most kills among those on the leaderboard.',
   inputs: ['leaderboard'],
@@ -416,6 +464,10 @@ const syncControls = () => {
   document.querySelectorAll('[data-who]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.who === who)));
   document.querySelectorAll('[data-who-show]').forEach((e) => { e.hidden = e.dataset.whoShow !== who; });
   document.querySelectorAll('#min-ctl').forEach((e) => { e.hidden = who !== 'all'; });
+  const cp = dash.data('camping');
+  const hasCamp = cp.status !== 'ok' || cp.data.length > 0;
+  document.querySelectorAll('#camp-empty').forEach((e) => { e.hidden = hasCamp; });
+  document.querySelectorAll('#camp-body').forEach((e) => { e.hidden = !hasCamp; });
   const nc = dash.data('newcomers');
   document.querySelectorAll('#newcomers').forEach((e) => { e.hidden = !(nc.status === 'ok' && nc.data.length); });
   document.querySelectorAll('#f-mode').forEach((s) => { if (document.activeElement !== s) s.value = p.mode ?? ''; });
@@ -668,6 +720,28 @@ dash.draw('form', (el) => {
     .on('pointermove', (ev, r) => { rule.attr('x1', x(r.match)).attr('x2', x(r.match)).attr('visibility', 'visible');
       tip.show(ev, `Match ${r.match}: ${r.map}`, [`${r.mode}${r.result !== 'n/a' ? ', ' + r.result : ''}`, `${r.kills} kills, ${r.deaths} deaths`, `Best streak ${r.best_streak}`]); })
     .on('pointerleave', () => { rule.attr('visibility', 'hidden'); tip.hide(); });
+});
+
+// Camping board
+const mmss = (s) => (s >= 60 ? `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, '0')}s` : `${s}s`);
+dash.draw('camp-chart', (el) => {
+  const s = dash.data('camping');
+  if (!cod.ready(el, s.status)) return cod.empty(el, s.status);
+  if (!s.data.length) { el.replaceChildren(); return; }
+  cod.hbar(el, s.data.slice(0, 15), { label: 'player', value: 'camp_pct', fmt: (v) => v + '%', source: 'camping', field: 'camp_pct', key: 'player',
+    aria: 'Bar chart of the share of time alive each player spent camping',
+    tipLines: (r) => [`${r.camp_pct}% of time alive camping`, `Longest in one spot: ${mmss(r.longest_stay_s)}`,
+      `${r.camp_kills} kills from a camp spot (${r.camp_kill_pct}% of kills)`, `${r.low_pct}% crouched or prone`] });
+});
+dash.draw('camp-table', (tb) => {
+  const s = dash.data('camping');
+  if (s.status !== 'ok') { tb.replaceChildren(); return; }
+  tb.replaceChildren(...s.data.map((r) => {
+    const tr = document.createElement('tr'); tr.dataset.key = cod.enc(r.player);
+    const cells = [[r.player, 'l'], [r.camp_pct + '%'], [mmss(r.longest_stay_s)], [`${r.camp_kills} (${r.camp_kill_pct}%)`], [r.low_pct + '%'], [cod.f0(r.tracked_min)]];
+    for (const [v, c] of cells) { const td = document.createElement('td'); if (c) td.className = c; td.textContent = v; tr.append(td); }
+    return tr;
+  }));
 });
 
 // Weapons and maps
