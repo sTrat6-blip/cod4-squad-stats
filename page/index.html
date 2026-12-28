@@ -1,0 +1,634 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+.cod { display: grid; gap: var(--cds-gap-xl); font-family: var(--font-anthropic-sans); color: var(--color-fg); }
+.cod h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; text-wrap: balance; }
+.cod h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0; text-wrap: balance; }
+.cod p { margin: 0; }
+.cod .head { display: grid; gap: var(--cds-gap-sm); }
+.cod .lede { color: var(--color-fg-muted); max-width: 72ch; }
+.cod .lede b { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
+.cod .controls { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); align-items: end; }
+.cod .controls label, .cod .ctl { display: grid; gap: var(--cds-gap-xs); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.cod .seg { display: inline-flex; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); overflow: hidden; }
+.cod .seg button { font: inherit; font-size: var(--cds-font-size-body); color: var(--color-fg-muted); background: transparent; border: 0; padding: 6px 12px; cursor: pointer; }
+.cod .seg button + button { border-left: 1px solid var(--color-border-line); }
+.cod .seg button[aria-pressed="true"] { background: var(--color-panel); color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
+.cod .seg button:focus-visible, .cod .pcard:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; }
+.cod .section { display: grid; gap: var(--cds-gap-md); }
+.cod .roster { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: var(--cds-gap-md); min-height: 150px; }
+.cod .pcard { text-align: left; font: inherit; color: inherit; cursor: pointer; background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-md) var(--cds-pad-lg); display: grid; gap: 4px; align-content: start; min-width: 0; }
+.cod .pcard:hover { border-color: var(--color-fg-muted); }
+.cod .pcard[aria-current="true"] { border-color: var(--color-fg); }
+.cod .pcard .who { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.cod .pcard .rk { color: var(--color-fg-muted); font-variant-numeric: tabular-nums; font-size: var(--cds-font-size-caption); }
+.cod .pcard .nm { font-weight: var(--cds-font-weight-medium); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cod .pcard .real { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); white-space: nowrap; }
+.cod .pcard .kd { display: flex; align-items: baseline; gap: 6px; }
+.cod .pcard .kd span:last-child { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.cod .pcard svg { display: block; width: 100%; height: 30px; margin-top: 4px; }
+.cod .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--cds-gap-md); }
+.cod .card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); min-width: 0; display: grid; gap: var(--cds-gap-sm); align-content: start; }
+.cod .num { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; line-height: 1.1; overflow-wrap: anywhere; }
+.cod .label { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); text-transform: uppercase; letter-spacing: .05em; }
+.cod .sub { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.cod .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: var(--cds-gap-md); }
+.cod .tablewrap { overflow-x: auto; }
+.cod table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+.cod th, .cod td { padding: 6px 10px; text-align: right; border-bottom: 1px solid var(--color-border-line); white-space: nowrap; }
+.cod th.l, .cod td.l { text-align: left; }
+.cod th { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); }
+.cod td.rk { color: var(--color-fg-muted); width: 2ch; }
+.cod tr.top td { font-weight: var(--cds-font-weight-medium); }
+.cod .tag { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 999px; border: 1px solid var(--color-border-line); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-weight: 400; }
+.cod .chart { position: relative; min-height: 200px; }
+.cod .chart svg { display: block; width: 100%; overflow: visible; }
+.cod .chart text { fill: var(--cds-text-secondary); font-size: 12px; font-family: var(--font-anthropic-sans); }
+.cod .chart .val { fill: var(--color-fg); font-variant-numeric: tabular-nums; }
+.cod .tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: 6px 8px; font-size: var(--cds-font-size-caption); white-space: nowrap; z-index: 2; }
+.cod .tip b { display: block; }
+.cod .legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.cod .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.cod .ref { display: inline-block; width: 14px; border-top: 1px dashed var(--cds-chart-reference); margin-right: 6px; vertical-align: 3px; }
+.cod dl.records { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: var(--cds-gap-md); margin: 0; }
+.cod dl.records div { display: grid; gap: 2px; }
+.cod dl.records dt { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); text-transform: uppercase; letter-spacing: .05em; }
+.cod dl.records dd { margin: 0; }
+.cod .matrix td, .cod .matrix th { text-align: center; padding: 6px 8px; }
+.cod .matrix th.l { text-align: left; }
+.cod .matrix td.self { color: var(--color-fg-muted); }
+.cod .pc-head { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); align-items: end; justify-content: space-between; }
+.cod .note { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); max-width: 72ch; }
+.cod details summary { cursor: pointer; font-weight: var(--cds-font-weight-medium); }
+.cod details ul { margin: var(--cds-gap-sm) 0 0; padding-left: 1.2em; display: grid; gap: var(--cds-gap-xs); max-width: 72ch; }
+</style>
+
+<div class="cod">
+  <header class="head" id="top">
+    <h1>CoD4 Squad Stats</h1>
+    <p class="lede"><b data-draw="lead-name" data-source="leaderboard" data-field="player" data-row="0">—</b> leads on K/D at <b data-draw="lead-kd" data-source="leaderboard" data-field="kd" data-row="0">—</b> over <span data-draw="lead-matches" data-source="leaderboard" data-field="matches" data-row="0">—</span> matches. <b data-draw="most-name" data-source="most_kills" data-field="player" data-row="0">—</b> has the most kills, with <span data-draw="most-kills" data-source="most_kills" data-field="kills" data-row="0">—</span>.</p>
+    <div class="controls">
+      <div class="ctl" role="group" aria-labelledby="who-label">
+        <span id="who-label">Players</span>
+        <div class="seg">
+          <button type="button" data-who="squad" aria-pressed="true">Local squad</button>
+          <button type="button" data-who="all" aria-pressed="false">Everyone</button>
+        </div>
+      </div>
+      <label for="f-mode">Mode
+        <select class="dash-select" id="f-mode" aria-label="Game mode">
+          <option value="">All modes</option>
+          <option value="FFA">Free-for-all</option>
+          <option value="TDM">Team deathmatch</option>
+          <option value="Domination">Domination</option>
+        </select>
+      </label>
+      <label for="f-min" id="min-ctl" hidden>At least
+        <select class="dash-select" id="f-min" aria-label="Minimum matches">
+          <option value="1">1 match</option>
+          <option value="3">3 matches</option>
+          <option value="5">5 matches</option>
+          <option value="10">10 matches</option>
+          <option value="20">20 matches</option>
+        </select>
+      </label>
+    </div>
+  </header>
+
+  <section class="section" id="squad" data-embeddable>
+    <h2 data-who-show="squad">The squad</h2>
+    <h2 data-who-show="all" hidden>Top players by K/D</h2>
+    <p class="sub">Ranked by K/D (kills ÷ deaths). The bars are each player's last 15 matches: up when they got more kills than deaths, down when they didn't. Pick a player to open their card.</p>
+    <div class="roster dash-skeleton" data-draw="roster" data-source="leaderboard player_matches"></div>
+  </section>
+
+  <section class="tiles" id="totals" aria-label="Totals">
+    <div class="card" data-embeddable id="tile-matches"><span class="label">Matches</span><span class="num dash-skeleton" data-draw="t-matches" data-source="totals" data-field="matches" data-row="0">—</span></div>
+    <div class="card" data-embeddable id="tile-kills"><span class="label">Kills</span><span class="num dash-skeleton" data-draw="t-kills" data-source="totals" data-field="kills" data-row="0">—</span></div>
+    <div class="card" data-embeddable id="tile-players"><span class="label">Players</span><span class="num dash-skeleton" data-draw="t-players" data-source="totals" data-field="players" data-row="0">—</span></div>
+    <div class="card" data-embeddable id="tile-hs"><span class="label">Headshot kills</span><span class="num dash-skeleton" data-draw="t-hs" data-source="totals" data-field="hs_pct" data-row="0">—</span></div>
+  </section>
+
+  <section class="card" id="player">
+    <div class="pc-head">
+      <h2>Player card</h2>
+      <label class="ctl" for="f-player">Player
+        <select class="dash-select" id="f-player" data-draw="player-pick" data-source="player_matches" aria-label="Player"></select>
+      </label>
+    </div>
+    <div class="tiles">
+      <div><div class="label">K/D</div><div class="num dash-skeleton" data-draw="ps-kd" data-source="player_summary" data-field="kd" data-row="0">—</div><div class="sub"><span data-draw="ps-kills" data-source="player_summary" data-field="kills" data-row="0">—</span> kills, <span data-draw="ps-deaths" data-source="player_summary" data-field="deaths" data-row="0">—</span> deaths</div></div>
+      <div><div class="label">Win %</div><div class="num dash-skeleton" data-draw="ps-win" data-source="player_summary" data-field="win_pct" data-row="0">—</div><div class="sub">over <span data-draw="ps-matches" data-source="player_summary" data-field="matches" data-row="0">—</span> matches</div></div>
+      <div><div class="label">Best map</div><div class="num dash-skeleton" data-draw="ps-map" data-source="player_summary" data-field="best_map" data-row="0">—</div><div class="sub">K/D <span data-draw="ps-map-kd" data-source="player_summary" data-field="best_map_kd" data-row="0">—</span>, 3+ matches</div></div>
+      <div><div class="label">Top weapon</div><div class="num dash-skeleton" data-draw="ps-weapon" data-source="player_summary" data-field="fav_weapon" data-row="0">—</div><div class="sub"><span data-draw="ps-weapon-kills" data-source="player_summary" data-field="fav_weapon_kills" data-row="0">—</span> kills, all modes</div></div>
+      <div><div class="label">Nemesis</div><div class="num dash-skeleton" data-draw="ps-nemesis" data-source="player_summary" data-field="nemesis" data-row="0">—</div><div class="sub">killed them <span data-draw="ps-nemesis-kills" data-source="player_summary" data-field="nemesis_kills" data-row="0">—</span> times, all modes</div></div>
+      <div><div class="label">Favourite target</div><div class="num dash-skeleton" data-draw="ps-victim" data-source="player_summary" data-field="victim" data-row="0">—</div><div class="sub">killed <span data-draw="ps-victim-kills" data-source="player_summary" data-field="victim_kills" data-row="0">—</span> times, all modes</div></div>
+    </div>
+    <h2 id="form-title">Kills and deaths, last 40 matches</h2>
+    <div class="legend"><span><span class="sw" data-swatch="0"></span>Kills</span><span><span class="sw" data-swatch="1"></span>Deaths</span></div>
+    <div class="chart dash-skeleton" data-draw="form" data-source="player_matches" id="form-chart" data-embeddable></div>
+    <p class="note">The log has no dates, so matches are numbered in the order they were played.</p>
+  </section>
+
+  <section class="card" id="rivalries" data-embeddable>
+    <h2>Who kills whom</h2>
+    <p class="sub" data-who-show="squad">Kills by the row's player on the column's player, all modes. Darker means more.</p>
+    <p class="sub" data-who-show="all" hidden>Kills by the row's player on the column's player, for the 8 players with the most kills, all modes. Darker means more.</p>
+    <div class="tablewrap dash-skeleton" data-draw="rivals" data-source="head_to_head"></div>
+  </section>
+
+  <section class="card" id="leaderboard" data-embeddable>
+    <h2>Leaderboard</h2>
+    <p class="sub">Suicides and falls count as deaths. Win % covers free-for-all and team deathmatch only.</p>
+    <div class="tablewrap">
+      <table data-source="leaderboard" data-row-key="player">
+        <thead><tr>
+          <th class="l" scope="col">#</th>
+          <th class="l" scope="col" data-field="player">Player</th>
+          <th scope="col" data-field="matches">Matches</th>
+          <th scope="col" data-field="kills">Kills</th>
+          <th scope="col" data-field="deaths">Deaths</th>
+          <th scope="col" data-field="kd">K/D</th>
+          <th scope="col" data-field="win_pct">Win %</th>
+          <th scope="col" data-field="hs_pct">Headshot %</th>
+          <th scope="col" data-field="best_streak">Best streak</th>
+          <th class="l" scope="col" data-field="fav_weapon">Top weapon</th>
+        </tr></thead>
+        <tbody data-draw="board"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="grid2">
+    <section class="card" id="kd-chart" data-embeddable>
+      <h2>K/D by player</h2>
+      <div class="legend"><span><span class="ref"></span>1.00: as many kills as deaths</span></div>
+      <div class="chart dash-skeleton" data-draw="kd" data-source="leaderboard"></div>
+    </section>
+    <section class="card" id="records" data-embeddable>
+      <h2>Records</h2>
+      <p class="sub">Single-match bests.</p>
+      <dl class="records dash-skeleton" data-draw="records" data-source="records"></dl>
+    </section>
+  </div>
+
+  <div class="grid2">
+    <section class="card" id="weapons" data-embeddable>
+      <h2>Top weapons</h2>
+      <p class="sub">Kills by weapon and attachment, all modes.</p>
+      <div class="chart dash-skeleton" data-draw="weapons" data-source="weapon_totals"></div>
+    </section>
+    <section class="card" id="maps" data-embeddable>
+      <h2>Maps played</h2>
+      <p class="sub">Matches per map.</p>
+      <div class="chart dash-skeleton" data-draw="maps" data-source="map_totals"></div>
+    </section>
+  </div>
+
+  <details class="card" id="how">
+    <summary>How these numbers are counted</summary>
+    <ul>
+      <li>Source: the <code>games_mp.log</code> written by the hosting PC's game. Matches are numbered in the order they were played; the local squad's games are matches 143 to 226.</li>
+      <li>The local squad is Omega Variant, The Batman, Soap, King_Sun, AK45, Kareem and Zoom. Everyone shows the older squads as well.</li>
+      <li>A kill is a <code>K</code> line with a named attacker. Suicides, falls and other world deaths add a death but no kill.</li>
+      <li>Winners are worked out from kills, since the log has no score lines: most kills in free-for-all, and the team with more kills in team deathmatch. Domination has no winner here.</li>
+      <li>Some names are merged into one player: SHIV {GEI} is AK45, and spelling variants such as "Omega Varient" count as Omega Variant.</li>
+      <li>Dark Knight, killer bess and RzRiNK1234 are left out. Their kills on other players still count as those players' deaths.</li>
+      <li>Weapon and rivalry figures cover all modes. The mode filter applies to everything else.</li>
+    </ul>
+  </details>
+</div>
+
+<script>
+window.cod = {
+  f0: d3.format(','),
+  f2: d3.format('.2f'),
+  enc: (s) => String(s).replace(/%/g, '%25').replace(/&/g, '%26').replace(/=/g, '%3D'),
+  who: () => (dash.params().who === 'all' ? 'all' : 'squad'),
+  ready(el, st) { if (st !== 'loading') el.classList.remove('dash-skeleton'); return st === 'ok'; },
+  empty(el, st, msg) {
+    const p = document.createElement('p'); p.className = 'note';
+    p.textContent = st === 'error' ? 'This part failed to load.' : (msg || '—');
+    el.replaceChildren(p);
+  },
+  tip(box) {
+    const t = document.createElement('div'); t.className = 'tip'; t.hidden = true; box.append(t);
+    return {
+      show(ev, title, lines) {
+        const b = document.createElement('b'); b.textContent = title;
+        t.replaceChildren(b, ...lines.map((s) => { const d = document.createElement('div'); d.textContent = s; return d; }));
+        t.hidden = false;
+        const r = box.getBoundingClientRect();
+        const x = ev.clientX - r.left + 12, y = ev.clientY - r.top + 12;
+        t.style.left = Math.max(0, Math.min(x, box.clientWidth - t.offsetWidth - 4)) + 'px';
+        t.style.top = y + 'px';
+      },
+      hide() { t.hidden = true; },
+    };
+  },
+  // Horizontal bar chart. o: {label, value, fmt, aria, source, field, key, ref, tipLines}
+  hbar(el, rows, o) {
+    el.replaceChildren();
+    const W = Math.max(260, el.clientWidth || 500), bh = 24, H = rows.length * bh + 8;
+    const svg = d3.select(el).append('svg').attr('role', 'img').attr('aria-label', o.aria)
+      .attr('viewBox', `0 0 ${W} ${H}`).attr('height', H);
+    const m = svg.append('text').attr('visibility', 'hidden');
+    let lw = 0, vw = 0;
+    for (const r of rows) {
+      m.text(r[o.label]); lw = Math.max(lw, m.node().getComputedTextLength());
+      m.text(o.fmt(r[o.value])); vw = Math.max(vw, m.node().getComputedTextLength());
+    }
+    m.remove();
+    if (!lw) lw = d3.max(rows, (r) => String(r[o.label]).length) * 7;
+    if (!vw) vw = 40;
+    lw = Math.min(lw, W * 0.4);
+    const x = d3.scaleLinear().domain([0, d3.max(rows, (r) => r[o.value]) || 1]).range([lw + 10, W - vw - 8]);
+    const tip = cod.tip(el);
+    if (o.ref != null && o.ref <= x.domain()[1]) {
+      svg.append('line').attr('x1', x(o.ref)).attr('x2', x(o.ref)).attr('y1', 0).attr('y2', H)
+        .style('stroke', 'var(--cds-chart-reference)').attr('stroke-dasharray', '3 3');
+    }
+    const g = svg.selectAll('g.row').data(rows).join('g').attr('class', 'row')
+      .attr('transform', (r, i) => `translate(0,${i * bh + 4})`);
+    g.append('text').attr('x', lw).attr('y', bh / 2 - 2).attr('dy', '0.35em').attr('text-anchor', 'end').text((r) => r[o.label]);
+    g.append('rect').attr('x', x(0)).attr('y', 3).attr('height', bh - 10).attr('rx', 2)
+      .attr('width', (r) => Math.max(1, x(r[o.value]) - x(0))).style('fill', dash.colors[0]);
+    g.append('text').attr('class', 'val').attr('x', (r) => x(r[o.value]) + 5).attr('y', bh / 2 - 2).attr('dy', '0.35em')
+      .attr('data-source', o.source).attr('data-field', o.field).attr('data-where', (r) => `${o.key}=${cod.enc(r[o.key])}`)
+      .text((r) => o.fmt(r[o.value]));
+    g.append('rect').attr('x', 0).attr('y', 0).attr('width', W).attr('height', bh).style('fill', 'transparent')
+      .on('pointermove', (ev, r) => tip.show(ev, r[o.label], o.tipLines(r))).on('pointerleave', () => tip.hide());
+  },
+};
+
+dash.calc('totals', {
+  title: 'Totals', description: 'Matches, kills, players and headshot share for the chosen players and mode.',
+  inputs: ['player_matches'],
+  fn: (player_matches) => {
+    const p = dash.params(), mode = p.mode || '', squadOnly = p.who !== 'all';
+    const rows = player_matches.filter((r) => (!mode || r.mode === mode) && (!squadOnly || r.squad === 'yes'));
+    const kills = rows.reduce((s, r) => s + r.kills, 0), hs = rows.reduce((s, r) => s + r.headshots, 0);
+    return [{ matches: new Set(rows.map((r) => r.match)).size, kills, players: new Set(rows.map((r) => r.player)).size,
+      hs_pct: kills ? Math.round((hs / kills) * 100) : 0 }];
+  },
+});
+
+dash.calc('leaderboard', {
+  title: 'Leaderboard', description: 'Per-player totals for the chosen players and mode, sorted by K/D. With Everyone, only players with at least the chosen number of matches.',
+  inputs: ['player_matches', 'weapons'],
+  fn: (player_matches, weapons) => {
+    const p = dash.params(), mode = p.mode || '', squadOnly = p.who !== 'all', min = squadOnly ? 1 : Number(p.min ?? 5);
+    const rows = player_matches.filter((r) => (!mode || r.mode === mode) && (!squadOnly || r.squad === 'yes'));
+    const fav = {};
+    for (const w of weapons) if (!fav[w.player] || w.kills > fav[w.player].kills) fav[w.player] = w;
+    const by = new Map();
+    for (const r of rows) {
+      let a = by.get(r.player);
+      if (!a) by.set(r.player, (a = { squad: r.squad, real_name: r.real_name, matches: 0, kills: 0, deaths: 0, headshots: 0, wins: 0, decided: 0, best_streak: 0 }));
+      a.matches++; a.kills += r.kills; a.deaths += r.deaths; a.headshots += r.headshots;
+      a.best_streak = Math.max(a.best_streak, r.best_streak);
+      if (r.result !== 'n/a') { a.decided++; if (r.result === 'win') a.wins++; }
+    }
+    return [...by.entries()].filter(([, a]) => a.matches >= min).map(([player, a]) => ({
+      player, squad: a.squad, real_name: a.real_name, matches: a.matches, kills: a.kills, deaths: a.deaths,
+      kd: Math.round((a.kills / Math.max(1, a.deaths)) * 100) / 100,
+      win_pct: a.decided ? Math.round((a.wins / a.decided) * 100) : null,
+      hs_pct: a.kills ? Math.round((a.headshots / a.kills) * 100) : 0,
+      best_streak: a.best_streak,
+      fav_weapon: fav[player] ? fav[player].weapon.replace(/_/g, ' ') : '',
+    })).sort((x, y) => y.kd - x.kd || y.kills - x.kills);
+  },
+});
+
+dash.calc('most_kills', {
+  title: 'Most kills', description: 'The player with the most kills among those on the leaderboard.',
+  inputs: ['leaderboard'],
+  fn: (leaderboard) => leaderboard.slice().sort((a, b) => b.kills - a.kills).slice(0, 1).map((r) => ({ player: r.player, kills: r.kills })),
+});
+
+dash.calc('records', {
+  title: 'Records', description: 'Single-match bests for the chosen players and mode.',
+  inputs: ['player_matches'],
+  fn: (player_matches) => {
+    const p = dash.params(), mode = p.mode || '', squadOnly = p.who !== 'all';
+    const rows = player_matches.filter((r) => (!mode || r.mode === mode) && (!squadOnly || r.squad === 'yes'));
+    const best = (score, ok = () => true) => rows.filter(ok).reduce((b, r) => (!b || score(r) > score(b) ? r : b), null);
+    const out = [];
+    const add = (record, r, value) => r && out.push({ record, player: r.player, value, detail: `Match ${r.match}, ${r.map}, ${r.mode}` });
+    let r = best((x) => x.kills); add('Most kills in a match', r, r && r.kills);
+    r = best((x) => x.best_streak); add('Longest kill streak', r, r && r.best_streak);
+    r = best((x) => x.kills / Math.max(1, x.deaths), (x) => x.kills >= 10);
+    add('Best K/D in a match (10+ kills)', r, r && Math.round((r.kills / Math.max(1, r.deaths)) * 100) / 100);
+    r = best((x) => x.headshots); add('Most headshots in a match', r, r && r.headshots);
+    return out;
+  },
+});
+
+dash.calc('player_summary', {
+  title: 'Player card', description: 'Totals for the chosen player and mode; weapon and rivalry figures cover all modes.',
+  inputs: ['player_matches', 'head_to_head', 'weapons'],
+  fn: (player_matches, head_to_head, weapons) => {
+    const p = dash.params(), mode = p.mode || '', who = p.player;
+    const rows = player_matches.filter((r) => r.player === who && (!mode || r.mode === mode));
+    const k = rows.reduce((s, r) => s + r.kills, 0), d = rows.reduce((s, r) => s + r.deaths, 0);
+    const dec = rows.filter((r) => r.result !== 'n/a'), wins = dec.filter((r) => r.result === 'win').length;
+    const maps = {};
+    for (const r of rows) { (maps[r.map] ||= { n: 0, k: 0, d: 0 }); maps[r.map].n++; maps[r.map].k += r.kills; maps[r.map].d += r.deaths; }
+    const bm = Object.entries(maps).filter(([, v]) => v.n >= 3).sort((a, b) => b[1].k / Math.max(1, b[1].d) - a[1].k / Math.max(1, a[1].d))[0];
+    const top = (list) => list.sort((a, b) => b.kills - a.kills)[0];
+    const nem = top(head_to_head.filter((h) => h.victim === who && h.killer !== who));
+    const vic = top(head_to_head.filter((h) => h.killer === who && h.victim !== who));
+    const wpn = top(weapons.filter((w) => w.player === who));
+    return [{
+      player: who, matches: rows.length, kills: k, deaths: d, kd: Math.round((k / Math.max(1, d)) * 100) / 100,
+      win_pct: dec.length ? Math.round((wins / dec.length) * 100) : null,
+      best_map: bm ? bm[0] : '', best_map_kd: bm ? Math.round((bm[1].k / Math.max(1, bm[1].d)) * 100) / 100 : null,
+      fav_weapon: wpn ? wpn.weapon.replace(/_/g, ' ') : '', fav_weapon_kills: wpn ? wpn.kills : null,
+      nemesis: nem ? nem.killer : '', nemesis_kills: nem ? nem.kills : null,
+      victim: vic ? vic.victim : '', victim_kills: vic ? vic.kills : null,
+    }];
+  },
+});
+
+dash.calc('weapon_totals', {
+  title: 'Top weapons', description: 'Kills per weapon for the chosen players, all modes, top 12.',
+  inputs: ['weapons'],
+  fn: (weapons) => {
+    const squadOnly = dash.params().who !== 'all';
+    const t = {};
+    for (const w of weapons) {
+      if (squadOnly && w.squad !== 'yes') continue;
+      (t[w.weapon] ||= { kills: 0, headshots: 0 }); t[w.weapon].kills += w.kills; t[w.weapon].headshots += w.headshots;
+    }
+    return Object.entries(t).map(([weapon, v]) => ({ weapon: weapon.replace(/_/g, ' '), kills: v.kills,
+      hs_pct: Math.round((v.headshots / Math.max(1, v.kills)) * 100) })).sort((a, b) => b.kills - a.kills).slice(0, 12);
+  },
+});
+
+dash.calc('map_totals', {
+  title: 'Maps played', description: 'Matches and kills per map for the chosen players and mode.',
+  inputs: ['player_matches'],
+  fn: (player_matches) => {
+    const p = dash.params(), mode = p.mode || '', squadOnly = p.who !== 'all';
+    const t = {};
+    for (const r of player_matches) {
+      if ((mode && r.mode !== mode) || (squadOnly && r.squad !== 'yes')) continue;
+      (t[r.map] ||= { ids: new Set(), kills: 0 }); t[r.map].ids.add(r.match); t[r.map].kills += r.kills;
+    }
+    return Object.entries(t).map(([map, v]) => ({ map, matches: v.ids.size, kills: v.kills })).sort((a, b) => b.matches - a.matches);
+  },
+});
+</script>
+
+<script>
+// Controls: listen, and keep their state in step with the filters.
+const syncControls = () => {
+  const p = dash.params(), who = cod.who();
+  document.querySelectorAll('[data-who]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.who === who)));
+  document.querySelectorAll('[data-who-show]').forEach((e) => { e.hidden = e.dataset.whoShow !== who; });
+  document.querySelectorAll('#min-ctl').forEach((e) => { e.hidden = who !== 'all'; });
+  document.querySelectorAll('#f-mode').forEach((s) => { if (document.activeElement !== s) s.value = p.mode ?? ''; });
+  document.querySelectorAll('#f-min').forEach((s) => { if (document.activeElement !== s) s.value = String(p.min ?? 5); });
+};
+document.querySelectorAll('[data-who]').forEach((b) => b.addEventListener('click', () => {
+  const patch = { who: b.dataset.who };
+  const cur = dash.data('player_matches');
+  if (b.dataset.who === 'squad' && cur.status === 'ok' && !cur.data.some((r) => r.player === dash.params().player && r.squad === 'yes')) patch.player = 'Omega Variant';
+  dash.setParams(patch);
+}));
+document.querySelectorAll('#f-mode').forEach((s) => s.addEventListener('change', () => dash.setParams({ mode: s.value })));
+document.querySelectorAll('#f-min').forEach((s) => s.addEventListener('change', () => dash.setParams({ min: Number(s.value) })));
+document.querySelectorAll('[data-swatch]').forEach((s) => { s.style.background = dash.colors[Number(s.dataset.swatch)]; });
+syncControls();
+dash.onData(syncControls);
+
+// Takeaway sentence
+const text = (name, src, get) => dash.draw(name, (el) => {
+  const s = dash.data(src);
+  el.textContent = s.status === 'ok' && s.data.length ? get(s.data[0]) : '—';
+});
+text('lead-name', 'leaderboard', (r) => r.player);
+text('lead-kd', 'leaderboard', (r) => cod.f2(r.kd));
+text('lead-matches', 'leaderboard', (r) => cod.f0(r.matches));
+text('most-name', 'most_kills', (r) => r.player);
+text('most-kills', 'most_kills', (r) => cod.f0(r.kills));
+
+// Squad roster cards
+dash.draw('roster', (el) => {
+  const s = dash.data('leaderboard'), pm = dash.data('player_matches');
+  if (!cod.ready(el, s.status)) return cod.empty(el, s.status);
+  const p = dash.params(), mode = p.mode || '';
+  const rows = s.data.slice(0, cod.who() === 'all' ? 8 : 12);
+  if (!rows.length) return cod.empty(el, 'ok', 'No matches for these players in this mode.');
+  const recent = d3.group((pm.status === 'ok' ? pm.data : []).filter((r) => !mode || r.mode === mode), (r) => r.player);
+  el.replaceChildren(...rows.map((r, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'pcard';
+    b.setAttribute('aria-current', String(r.player === p.player));
+    b.setAttribute('aria-label', `${r.player}: K/D ${cod.f2(r.kd)}, ${r.kills} kills, ${r.deaths} deaths. Open player card.`);
+    const who = document.createElement('div'); who.className = 'who';
+    const rk = document.createElement('span'); rk.className = 'rk'; rk.textContent = i + 1;
+    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = r.player;
+    who.append(rk, nm);
+    if (r.real_name) { const rn = document.createElement('span'); rn.className = 'real'; rn.textContent = r.real_name; who.append(rn); }
+    const kd = document.createElement('div'); kd.className = 'kd';
+    const big = document.createElement('span'); big.className = 'num'; big.textContent = cod.f2(r.kd);
+    big.dataset.source = 'leaderboard'; big.dataset.field = 'kd'; big.dataset.where = `player=${cod.enc(r.player)}`;
+    const kdl = document.createElement('span'); kdl.textContent = 'K/D';
+    kd.append(big, kdl);
+    const line = document.createElement('div'); line.className = 'sub';
+    const k = document.createElement('span'); k.textContent = cod.f0(r.kills); k.dataset.source = 'leaderboard'; k.dataset.field = 'kills'; k.dataset.where = `player=${cod.enc(r.player)}`;
+    const w = document.createElement('span'); w.textContent = r.win_pct == null ? '–' : r.win_pct + '%'; w.dataset.source = 'leaderboard'; w.dataset.field = 'win_pct'; w.dataset.where = `player=${cod.enc(r.player)}`;
+    const m = document.createElement('span'); m.textContent = r.matches; m.dataset.source = 'leaderboard'; m.dataset.field = 'matches'; m.dataset.where = `player=${cod.enc(r.player)}`;
+    line.append(k, ' kills · ', w, ' wins · ', m, ' matches');
+    b.append(who, kd, line);
+    const last = (recent.get(r.player) || []).slice().sort((a, c) => a.match - c.match).slice(-15);
+    if (last.length) {
+      const W = 150, H = 30, bw = W / 15;
+      const mx = d3.max(last, (x) => Math.abs(x.kills - x.deaths)) || 1;
+      const svg = d3.select(b).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('preserveAspectRatio', 'none').attr('aria-hidden', 'true');
+      svg.append('line').attr('x1', 0).attr('x2', W).attr('y1', H / 2).attr('y2', H / 2).style('stroke', 'var(--cds-chart-grid)');
+      svg.selectAll('rect').data(last).join('rect')
+        .attr('x', (x, j) => j * bw + 1).attr('width', bw - 2)
+        .attr('y', (x) => (x.kills >= x.deaths ? H / 2 - ((x.kills - x.deaths) / mx) * (H / 2 - 1) : H / 2))
+        .attr('height', (x) => Math.max(1, (Math.abs(x.kills - x.deaths) / mx) * (H / 2 - 1)))
+        .style('fill', (x) => (x.kills >= x.deaths ? dash.colors[0] : 'var(--cds-chart-muted)'));
+    }
+    b.addEventListener('click', () => {
+      dash.setParams({ player: r.player });
+      document.querySelectorAll('#player').forEach((sec) => sec.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    });
+    return b;
+  }));
+});
+
+// Tiles
+const tile = (name, field, fmt) => dash.draw(name, (el) => {
+  const s = dash.data('totals'); cod.ready(el, s.status);
+  el.textContent = s.status === 'ok' && s.data.length ? fmt(s.data[0][field]) : '—';
+});
+tile('t-matches', 'matches', cod.f0);
+tile('t-kills', 'kills', cod.f0);
+tile('t-players', 'players', cod.f0);
+tile('t-hs', 'hs_pct', (v) => v + '%');
+
+// Leaderboard table
+dash.draw('board', (tb) => {
+  const s = dash.data('leaderboard');
+  const msg = (t) => { const tr = document.createElement('tr'), td = document.createElement('td'); td.colSpan = 10; td.className = 'l'; td.textContent = t; tr.append(td); return tr; };
+  if (s.status !== 'ok') { tb.replaceChildren(msg(s.status === 'error' ? 'The leaderboard failed to load.' : '')); return; }
+  const showTag = cod.who() === 'all';
+  tb.replaceChildren(...s.data.map((r, i) => {
+    const tr = document.createElement('tr'); tr.dataset.key = cod.enc(r.player); if (i < 3) tr.className = 'top';
+    const cells = [[i + 1, 'l rk'], [r.player, 'l'], [cod.f0(r.matches)], [cod.f0(r.kills)], [cod.f0(r.deaths)], [cod.f2(r.kd)],
+      [r.win_pct == null ? '–' : r.win_pct + '%'], [r.hs_pct + '%'], [r.best_streak], [r.fav_weapon, 'l']];
+    for (const [v, c] of cells) { const td = document.createElement('td'); if (c) td.className = c; td.textContent = v; tr.append(td); }
+    if (showTag && r.squad === 'yes') { const t = document.createElement('span'); t.className = 'tag'; t.textContent = 'squad'; tr.children[1].append(t); }
+    return tr;
+  }));
+  if (!s.data.length) tb.append(msg('No player has that many matches in this mode.'));
+});
+
+// K/D chart
+dash.draw('kd', (el) => {
+  const s = dash.data('leaderboard');
+  if (!cod.ready(el, s.status)) return cod.empty(el, s.status);
+  const rows = s.data.slice(0, 15);
+  if (!rows.length) return cod.empty(el, 'ok', 'No player has that many matches in this mode.');
+  cod.hbar(el, rows, { label: 'player', value: 'kd', fmt: cod.f2, ref: 1, source: 'leaderboard', field: 'kd', key: 'player',
+    aria: 'Bar chart of K/D by player',
+    tipLines: (r) => [`K/D ${cod.f2(r.kd)}`, `${cod.f0(r.kills)} kills, ${cod.f0(r.deaths)} deaths`, `${r.matches} matches`] });
+});
+
+// Records
+dash.draw('records', (el) => {
+  const s = dash.data('records');
+  if (!cod.ready(el, s.status)) return cod.empty(el, s.status);
+  el.replaceChildren(...s.data.map((r, i) => {
+    const d = document.createElement('div');
+    const dt = document.createElement('dt'); dt.textContent = r.record;
+    const v = document.createElement('dd'); v.className = 'num'; v.textContent = r.value;
+    v.dataset.source = 'records'; v.dataset.field = 'value'; v.dataset.row = String(i);
+    const who = document.createElement('dd'); who.textContent = r.player;
+    const det = document.createElement('dd'); det.className = 'sub'; det.textContent = r.detail;
+    d.append(dt, v, who, det); return d;
+  }));
+});
+
+// Rivalry matrix
+dash.draw('rivals', (el) => {
+  const s = dash.data('head_to_head');
+  if (!cod.ready(el, s.status)) return cod.empty(el, s.status);
+  let top;
+  if (cod.who() === 'squad') {
+    const sq = s.data.filter((h) => h.killer_squad === 'yes');
+    top = d3.rollups(sq, (v) => d3.sum(v, (h) => h.kills), (h) => h.killer).sort((a, b) => b[1] - a[1]).map((t) => t[0]);
+  } else {
+    top = d3.rollups(s.data, (v) => d3.sum(v, (h) => h.kills), (h) => h.killer).sort((a, b) => b[1] - a[1]).slice(0, 8).map((t) => t[0]);
+  }
+  const look = new Map(s.data.map((h) => [h.killer + '\u0000' + h.victim, h.kills]));
+  const max = d3.max(s.data.filter((h) => top.includes(h.killer) && top.includes(h.victim) && h.killer !== h.victim), (h) => h.kills) || 1;
+  const table = document.createElement('table'); table.className = 'matrix';
+  const head = document.createElement('tr');
+  const corner = document.createElement('th'); corner.className = 'l'; corner.textContent = 'Killer ↓  Victim →'; head.append(corner);
+  for (const v of top) { const th = document.createElement('th'); th.scope = 'col'; th.textContent = v; head.append(th); }
+  const thead = document.createElement('thead'); thead.append(head);
+  const tbody = document.createElement('tbody');
+  for (const k of top) {
+    const tr = document.createElement('tr');
+    const th = document.createElement('th'); th.scope = 'row'; th.className = 'l'; th.textContent = k; tr.append(th);
+    for (const v of top) {
+      const td = document.createElement('td');
+      if (k === v) { td.className = 'self'; td.textContent = '·'; }
+      else {
+        const n = look.get(k + '\u0000' + v) || 0;
+        td.textContent = n;
+        td.title = `${k} killed ${v} ${n} times`;
+        if (n) {
+          td.dataset.source = 'head_to_head'; td.dataset.field = 'kills';
+          td.dataset.where = `killer=${cod.enc(k)}&victim=${cod.enc(v)}`;
+          td.style.background = `color-mix(in srgb, ${dash.colors[0]} ${Math.round((n / max) * 70)}%, transparent)`;
+        }
+      }
+      tr.append(td);
+    }
+    tbody.append(tr);
+  }
+  table.append(thead, tbody);
+  el.replaceChildren(table);
+});
+
+// Player picker
+dash.draw('player-pick', (sel) => {
+  const s = dash.data('player_matches');
+  const squadOnly = cod.who() === 'squad';
+  const rows = (s.status === 'ok' ? s.data : []).filter((r) => !squadOnly || r.squad === 'yes');
+  const counts = d3.rollups(rows, (v) => v.length, (r) => r.player).sort((a, b) => b[1] - a[1]);
+  sel.replaceChildren(...counts.map(([n, c]) => new Option(`${n} (${c} matches)`, n)));
+  if (document.activeElement !== sel) sel.value = dash.params().player ?? '';
+  sel.onchange = () => dash.setParams({ player: sel.value });
+});
+
+// Player card values
+const ps = (name, field, fmt = (v) => v) => dash.draw(name, (el) => {
+  const s = dash.data('player_summary'); cod.ready(el, s.status);
+  const v = s.status === 'ok' && s.data.length ? s.data[0][field] : null;
+  el.textContent = v == null || v === '' ? '—' : fmt(v);
+});
+ps('ps-kd', 'kd', cod.f2); ps('ps-kills', 'kills', cod.f0); ps('ps-deaths', 'deaths', cod.f0);
+ps('ps-win', 'win_pct', (v) => v + '%'); ps('ps-matches', 'matches', cod.f0);
+ps('ps-map', 'best_map'); ps('ps-map-kd', 'best_map_kd', cod.f2);
+ps('ps-weapon', 'fav_weapon'); ps('ps-weapon-kills', 'fav_weapon_kills', cod.f0);
+ps('ps-nemesis', 'nemesis'); ps('ps-nemesis-kills', 'nemesis_kills', cod.f0);
+ps('ps-victim', 'victim'); ps('ps-victim-kills', 'victim_kills', cod.f0);
+
+// Player form chart
+dash.draw('form', (el) => {
+  const s = dash.data('player_matches');
+  if (!cod.ready(el, s.status)) return cod.empty(el, s.status);
+  const p = dash.params(), mode = p.mode || '';
+  const rows = s.data.filter((r) => r.player === p.player && (!mode || r.mode === mode)).sort((a, b) => a.match - b.match).slice(-40);
+  if (!rows.length) return cod.empty(el, 'ok', 'This player has no matches in this mode.');
+  el.replaceChildren();
+  const W = Math.max(260, el.clientWidth || 600), H = 220, m = { l: 34, r: 12, t: 10, b: 30 };
+  const x = d3.scalePoint().domain(rows.map((r) => r.match)).range([m.l, W - m.r]).padding(0.5);
+  const y = d3.scaleLinear().domain([0, d3.max(rows, (r) => Math.max(r.kills, r.deaths)) || 1]).nice().range([H - m.b, m.t]);
+  const svg = d3.select(el).append('svg').attr('role', 'img').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H)
+    .attr('aria-label', `Kills and deaths per match for ${p.player}, last ${rows.length} matches`);
+  for (const t of y.ticks(4)) {
+    svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(t)).attr('y2', y(t)).style('stroke', 'var(--cds-chart-grid)');
+    svg.append('text').attr('x', m.l - 6).attr('y', y(t)).attr('dy', '0.35em').attr('text-anchor', 'end').text(t);
+  }
+  const step = Math.ceil(rows.length / Math.max(2, Math.floor((W - m.l - m.r) / 48)));
+  rows.forEach((r, i) => { if (i % step === 0) svg.append('text').attr('x', x(r.match)).attr('y', H - 10).attr('text-anchor', 'middle').text(r.match); });
+  for (const [f, c] of [['kills', 0], ['deaths', 1]]) {
+    svg.append('path').datum(rows).attr('d', d3.line().x((r) => x(r.match)).y((r) => y(r[f])))
+      .style('fill', 'none').style('stroke', dash.colors[c]).attr('stroke-width', 1.75);
+    svg.selectAll(null).data(rows).join('circle').attr('cx', (r) => x(r.match)).attr('cy', (r) => y(r[f])).attr('r', 2.75)
+      .style('fill', dash.colors[c]);
+  }
+  const rule = svg.append('line').attr('y1', m.t).attr('y2', H - m.b).style('stroke', 'var(--cds-chart-axis)').attr('visibility', 'hidden');
+  const tip = cod.tip(el);
+  const bw = (W - m.l - m.r) / rows.length;
+  svg.selectAll(null).data(rows).join('rect').attr('x', (r) => x(r.match) - bw / 2).attr('y', m.t).attr('width', bw).attr('height', H - m.t - m.b)
+    .style('fill', 'transparent')
+    .on('pointermove', (ev, r) => { rule.attr('x1', x(r.match)).attr('x2', x(r.match)).attr('visibility', 'visible');
+      tip.show(ev, `Match ${r.match}: ${r.map}`, [`${r.mode}${r.result !== 'n/a' ? ', ' + r.result : ''}`, `${r.kills} kills, ${r.deaths} deaths`, `Best streak ${r.best_streak}`]); })
+    .on('pointerleave', () => { rule.attr('visibility', 'hidden'); tip.hide(); });
+});
+
+// Weapons and maps
+dash.draw('weapons', (el) => {
+  const s = dash.data('weapon_totals');
+  if (!cod.ready(el, s.status)) return cod.empty(el, s.status);
+  cod.hbar(el, s.data, { label: 'weapon', value: 'kills', fmt: cod.f0, source: 'weapon_totals', field: 'kills', key: 'weapon',
+    aria: 'Bar chart of kills for the 12 most-used weapons',
+    tipLines: (r) => [`${cod.f0(r.kills)} kills`, `${r.hs_pct}% headshots`] });
+});
+dash.draw('maps', (el) => {
+  const s = dash.data('map_totals');
+  if (!cod.ready(el, s.status)) return cod.empty(el, s.status);
+  cod.hbar(el, s.data, { label: 'map', value: 'matches', fmt: cod.f0, source: 'map_totals', field: 'matches', key: 'map',
+    aria: 'Bar chart of matches played per map',
+    tipLines: (r) => [`${r.matches} matches`, `${cod.f0(r.kills)} kills`] });
+});
+</script>

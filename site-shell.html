@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CoD4 Squad Stats</title>
+<meta name="description" content="Live Call of Duty 4 stats for the squad: K/D, wins, rivalries, records and weapons, from the server log.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&display=swap">
+<style>
+/* Layout: one centred column of cards, like a scoreboard sheet. Olive and rust, field-kit palette. */
+:root {
+  --color-bg: #f3f4ee; --color-panel: #ffffff; --color-fg: #1c2119; --color-fg-muted: #5c6457;
+  --color-border-line: #d9ddd1; --color-ok: #3f7a3a; --color-warn: #b07d1c; --color-bad: #b23b2a;
+  --c0: #4e6b2c; --c1: #b5532b; --c2: #3c6e86; --c3: #8a6d1f;
+  --cds-chart-muted: #b9bfae; --cds-chart-grid: #e6e9df; --cds-chart-axis: #a3aa97; --cds-chart-reference: #7b8470;
+  --cds-text-secondary: #5c6457; --cds-surface-popover: #ffffff; --cds-border: #d9ddd1;
+  --cds-shadow-popover: 0 4px 16px rgb(28 33 25 / .12);
+  --font-anthropic-sans: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-anthropic-serif: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  --cds-font-size-caption: 12.5px; --cds-font-size-body: 15px; --cds-font-size-heading: 18px; --cds-font-size-title: 30px;
+  --cds-font-weight-medium: 600;
+  --cds-gap-xs: 4px; --cds-gap-sm: 8px; --cds-gap-md: 14px; --cds-gap-lg: 20px; --cds-gap-xl: 32px;
+  --cds-pad-xs: 4px; --cds-pad-sm: 8px; --cds-pad-md: 12px; --cds-pad-lg: 18px; --cds-pad-xl: 28px;
+  --cds-radius: 8px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --color-bg: #11140f; --color-panel: #1a1e17; --color-fg: #e6e9e0; --color-fg-muted: #9aa292;
+    --color-border-line: #2d3328; --color-ok: #7fbf6a; --color-warn: #d9a744; --color-bad: #e2735f;
+    --c0: #9cc464; --c1: #e4824f; --c2: #6fb0cc; --c3: #d4b452;
+    --cds-chart-muted: #4a5243; --cds-chart-grid: #262b22; --cds-chart-axis: #5d6655; --cds-chart-reference: #8d977f;
+    --cds-text-secondary: #9aa292; --cds-surface-popover: #22271e; --cds-border: #353c2f;
+    --cds-shadow-popover: 0 4px 16px rgb(0 0 0 / .5);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --color-bg: #11140f; --color-panel: #1a1e17; --color-fg: #e6e9e0; --color-fg-muted: #9aa292;
+  --color-border-line: #2d3328; --color-ok: #7fbf6a; --color-warn: #d9a744; --color-bad: #e2735f;
+  --c0: #9cc464; --c1: #e4824f; --c2: #6fb0cc; --c3: #d4b452;
+  --cds-chart-muted: #4a5243; --cds-chart-grid: #262b22; --cds-chart-axis: #5d6655; --cds-chart-reference: #8d977f;
+  --cds-text-secondary: #9aa292; --cds-surface-popover: #22271e; --cds-border: #353c2f;
+  --cds-shadow-popover: 0 4px 16px rgb(0 0 0 / .5);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-family: var(--font-anthropic-sans); font-size: var(--cds-font-size-body); line-height: 1.45; }
+#dash-root { max-width: 1120px; margin: 0 auto; padding-block: max(28px, env(safe-area-inset-top, 0px)) 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+#dash-root h1 { letter-spacing: .01em; font-weight: 600 !important; font-size: 38px !important; }
+#dash-root .num { font-weight: 600 !important; }
+.dash-select { font: inherit; font-size: var(--cds-font-size-body); color: var(--color-fg); background-color: var(--color-panel);
+  border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 6px 30px 6px 10px; appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23888'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 10px center; }
+.dash-select:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 1px; }
+.dash-skeleton { position: relative; color: transparent !important; }
+.dash-skeleton > * { visibility: hidden; }
+.dash-skeleton::after { content: ""; position: absolute; inset: 4px 0; max-width: 8em; border-radius: 4px; background: var(--cds-chart-grid); }
+@media (prefers-reduced-motion: no-preference) { .dash-skeleton::after { animation: pulse 1.2s ease-in-out infinite alternate; } }
+@keyframes pulse { from { opacity: .5; } to { opacity: 1; } }
+.site-foot { margin-top: var(--cds-gap-xl); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.site-foot a { color: inherit; }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script>
+// Minimal stand-in for the dashboard runtime, so the same page code runs on a static host.
+(function () {
+  const SOURCES = { player_matches: 'data/player_matches.json', head_to_head: 'data/head_to_head.json', weapons: 'data/weapons.json' };
+  const DEFAULTS = { mode: '', min: 5, player: 'Omega Variant', who: 'squad' };
+  const state = {}, calcs = {}, draws = {}, listeners = [];
+  let cache = {}, params = { ...DEFAULTS }, queued = false;
+  for (const id in SOURCES) state[id] = { status: 'loading', data: [] };
+  try { const saved = JSON.parse(localStorage.getItem('cod-params') || '{}'); Object.assign(params, saved); } catch {}
+
+  function data(id) {
+    if (state[id]) return state[id];
+    const c = calcs[id];
+    if (!c) return { status: 'missing', data: [] };
+    if (cache[id]) return cache[id];
+    const ins = c.inputs.map(data);
+    const bad = ins.find((s) => s.status !== 'ok');
+    if (bad) return { status: bad.status, data: [] };
+    try { cache[id] = { status: 'ok', data: c.fn(...ins.map((s) => s.data)) }; }
+    catch (e) { console.error('calc', id, e); cache[id] = { status: 'error', data: [] }; }
+    return cache[id];
+  }
+  function render() {
+    queued = false; cache = {};
+    for (const f of listeners) { try { f(); } catch (e) { console.error(e); } }
+    document.querySelectorAll('[data-draw]').forEach((el) => {
+      const fn = draws[el.dataset.draw];
+      if (fn) { try { fn(el); } catch (e) { console.error('draw', el.dataset.draw, e); } }
+    });
+  }
+  function schedule() { if (!queued) { queued = true; requestAnimationFrame(render); } }
+
+  window.dash = {
+    colors: ['var(--c0)', 'var(--c1)', 'var(--c2)', 'var(--c3)'],
+    data,
+    calc: (id, o) => { calcs[id] = o; },
+    loader: () => {},
+    draw: (name, fn) => { if (typeof fn === 'function') draws[name] = fn; schedule(); },
+    params: () => ({ ...params }),
+    setParams: (p) => {
+      Object.assign(params, p);
+      try { localStorage.setItem('cod-params', JSON.stringify({ who: params.who, mode: params.mode, min: params.min, player: params.player })); } catch {}
+      schedule();
+    },
+    resetParams: () => { params = { ...DEFAULTS }; schedule(); },
+    onData: (f) => { listeners.push(f); },
+    setLink: () => {},
+    refresh: () => load(),
+  };
+
+  let lastStamp = null;
+  async function load() {
+    try {
+      const u = await (await fetch('data/updated.json', { cache: 'no-cache' })).json();
+      if (u.at === lastStamp) return;
+      const v = encodeURIComponent(u.at);
+      await Promise.all(Object.entries(SOURCES).map(async ([id, url]) => {
+        try { const j = await (await fetch(url + '?v=' + v, { cache: 'no-cache' })).json(); state[id] = { status: 'ok', data: j.rows }; }
+        catch (e) { console.error(e); if (state[id].status !== 'ok') state[id] = { status: 'error', data: [] }; }
+      }));
+      lastStamp = u.at;
+      document.querySelectorAll('#updated-at').forEach((el) => {
+        el.textContent = new Date(u.at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+      });
+      schedule();
+    } catch (e) {
+      console.error(e);
+      for (const id in state) if (state[id].status === 'loading') state[id] = { status: 'error', data: [] };
+      schedule();
+    }
+  }
+  document.addEventListener('DOMContentLoaded', () => {
+    load();
+    setInterval(load, 2 * 60 * 1000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+    let w = window.innerWidth;
+    window.addEventListener('resize', () => { if (window.innerWidth !== w) { w = window.innerWidth; schedule(); } });
+  });
+})();
+</script>
+</head>
+<body>
+<div id="dash-root">
+<!--PAGE-->
+<footer class="site-foot">
+  <span>Stats updated <span id="updated-at">—</span>. The page checks for new matches every 2 minutes.</span>
+  <span>Built from the host PC's CoD4 server log.</span>
+</footer>
+</div>
+</body>
+</html>

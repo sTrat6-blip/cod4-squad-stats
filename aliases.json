@@ -1,0 +1,20 @@
+{
+  "_note": "aliases: raw in-game name -> one player. drop: players removed from the dashboard (their kills on others still count as others' deaths). squad: the local squad, shown by default. realNames: shown under the gamertag. Edit, then re-run: node parse-log.js <log>.",
+  "aliases": {
+    "Omega Varient": "Omega Variant",
+    "xSteinsGate3": "SteinsGate",
+    "xSteinsGate3 TR": "SteinsGate",
+    "The Dark Knight": "Dark Knight",
+    "Batman": "The Batman",
+    "ALLSTAR": "Allstar",
+    "Chief1": "Chief",
+    "_kenichi_": "kenichi",
+    "GERRY": "Gerry",
+    "Gerry Ver 2.0": "Gerry",
+    "SHIV {GEI}": "AK45",
+    "killerbest": "killer bess"
+  },
+  "drop": ["Dark Knight", "killer bess", "RzRiNK1234"],
+  "squad": ["Omega Variant", "The Batman", "Soap", "King_Sun", "AK45", "Kareem", "Zoom"],
+  "realNames": { "Kareem": "Mat" }
+}

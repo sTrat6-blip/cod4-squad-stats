@@ -1,0 +1,6 @@
+data.json
+page/*.doc.json
+publish.log
+publish.ps1
+CLAUDE.md
+node_modules/
