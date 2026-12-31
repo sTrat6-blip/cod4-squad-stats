@@ -72,6 +72,13 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
 .server[data-state="on"] .dot { background: var(--color-ok); }
 .server[data-state="off"] .dot { background: var(--color-bad); }
 .server .when { margin-left: auto; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.server .more { flex-basis: 100%; display: grid; gap: 6px; min-width: 0; overflow-x: auto; }
+.server .more:empty { display: none; }
+.server .more p { margin: 0; color: var(--color-fg-muted); }
+.server table { border-collapse: collapse; width: 100%; max-width: 560px; font-variant-numeric: tabular-nums; }
+.server th, .server td { padding: 4px 10px 4px 0; text-align: right; border-bottom: 1px solid var(--color-border-line); white-space: nowrap; }
+.server th:first-child, .server td:first-child { text-align: left; }
+.server th { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-weight: 600; }
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
 <script>
@@ -157,6 +164,34 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
 <script>
 // Live server box. status.json is pushed by the host PC; older than 45 min means the PC stopped reporting.
 (function () {
+  // Names come from players, so everything is added as text, never as HTML.
+  function add(parent, tag, text) {
+    const el = document.createElement(tag);
+    if (text !== undefined) el.textContent = text;
+    return parent.appendChild(el);
+  }
+  function details(s, fresh) {
+    const more = document.getElementById('server-more');
+    more.textContent = '';
+    if (fresh && s.online) {
+      const bits = [];
+      if (s.scoreLimit) bits.push('First to ' + s.scoreLimit.toLocaleString());
+      if (s.timeLimit) bits.push(s.timeLimit + ' min limit');
+      if (s.next) bits.push('Next: ' + s.next.mode + ' on ' + s.next.map);
+      if (bits.length) add(more, 'p', bits.join(' · '));
+      if (s.players.length) {
+        const table = add(more, 'table');
+        const head = add(table, 'tr');
+        ['Playing now', 'Score', 'Kills', 'Deaths', 'Ping'].forEach((h) => add(head, 'th', h));
+        s.players.forEach((p) => {
+          const row = add(table, 'tr');
+          [p.name, p.score, p.kills, p.deaths, p.ping + ' ms'].forEach((v) => add(row, 'td', v));
+        });
+      }
+    }
+    if (s.last) add(more, 'p', 'Last match with kills: ' + s.last.mode + ' on ' + s.last.map + '. Top: ' +
+      s.last.top.map((p) => p.name + ' ' + p.kills + '/' + p.deaths).join(', ') + ' (kills/deaths).');
+  }
   async function show() {
     const box = document.getElementById('server');
     const set = (state, title, detail, when) => {
@@ -171,8 +206,8 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
       const when = 'as of ' + at.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
       if (Date.now() - at > 45 * 60 * 1000) set('unknown', 'Server status unknown', 'The host PC has not reported lately.', when);
       else if (!s.online) set('off', 'Server offline', '', when);
-      else if (!s.count) set('on', 'Server online', 'Nobody playing.', when);
-      else set('on', 'Server online', s.mode + ' on ' + s.map + ' · ' + s.count + ' playing: ' + s.players.join(', '), when);
+      else set('on', 'Server online', s.mode + ' on ' + s.map + ' · ' + s.count + ' of ' + s.max + ' players', when);
+      details(s, Date.now() - at <= 45 * 60 * 1000);
     } catch (e) { set('unknown', 'Server status unknown', '', ''); }
   }
   document.addEventListener('DOMContentLoaded', () => { show(); setInterval(show, 60 * 1000); });
@@ -186,6 +221,7 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
   <strong id="server-title">Server status</strong>
   <span id="server-detail">checking…</span>
   <span class="when" id="server-when"></span>
+  <div class="more" id="server-more"></div>
 </section>
 <!--PAGE-->
 <footer class="site-foot">
