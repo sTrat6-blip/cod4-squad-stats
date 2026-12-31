@@ -66,6 +66,12 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
 @keyframes pulse { from { opacity: .5; } to { opacity: 1; } }
 .site-foot { margin-top: var(--cds-gap-xl); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); display: flex; flex-wrap: wrap; gap: 6px 16px; }
 .site-foot a { color: inherit; }
+.server { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: var(--cds-gap-lg); padding: var(--cds-pad-md) var(--cds-pad-lg);
+  background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); }
+.server .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--cds-chart-muted); }
+.server[data-state="on"] .dot { background: var(--color-ok); }
+.server[data-state="off"] .dot { background: var(--color-bad); }
+.server .when { margin-left: auto; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
 <script>
@@ -148,9 +154,39 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-fami
   });
 })();
 </script>
+<script>
+// Live server box. status.json is pushed by the host PC; older than 45 min means the PC stopped reporting.
+(function () {
+  async function show() {
+    const box = document.getElementById('server');
+    const set = (state, title, detail, when) => {
+      box.dataset.state = state;
+      document.getElementById('server-title').textContent = title;
+      document.getElementById('server-detail').textContent = detail;
+      document.getElementById('server-when').textContent = when;
+    };
+    try {
+      const s = await (await fetch('data/status.json?t=' + Date.now(), { cache: 'no-store' })).json();
+      const at = new Date(s.at);
+      const when = 'as of ' + at.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+      if (Date.now() - at > 45 * 60 * 1000) set('unknown', 'Server status unknown', 'The host PC has not reported lately.', when);
+      else if (!s.online) set('off', 'Server offline', '', when);
+      else if (!s.count) set('on', 'Server online', 'Nobody playing.', when);
+      else set('on', 'Server online', s.mode + ' on ' + s.map + ' · ' + s.count + ' playing: ' + s.players.join(', '), when);
+    } catch (e) { set('unknown', 'Server status unknown', '', ''); }
+  }
+  document.addEventListener('DOMContentLoaded', () => { show(); setInterval(show, 60 * 1000); });
+})();
+</script>
 </head>
 <body>
 <div id="dash-root">
+<section class="server" id="server" aria-live="polite">
+  <span class="dot" aria-hidden="true"></span>
+  <strong id="server-title">Server status</strong>
+  <span id="server-detail">checking…</span>
+  <span class="when" id="server-when"></span>
+</section>
 <!--PAGE-->
 <footer class="site-foot">
   <span>Stats updated <span id="updated-at">—</span>. The page checks for new matches every 2 minutes.</span>
